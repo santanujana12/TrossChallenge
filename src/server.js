@@ -20,6 +20,7 @@ if (config.profileProvider === 'mock') {
 
 const app = buildApp({
   logger: true,
+  config,
   profileService: new ProfileService(provider)
 });
 

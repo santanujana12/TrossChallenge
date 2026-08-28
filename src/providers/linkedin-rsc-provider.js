@@ -3,10 +3,12 @@ import {
   findComponentNames,
   parseFlightStream
 } from '../linkedin/flight.js';
+import { resolveFlightStream } from '../linkedin/flight-resolver.js';
+import { emptyProfile, mapLinkedInProfile } from '../linkedin/mapper.js';
 
 /**
- * Receives component responses from an authenticated browser session. The
- * browser adapter owns session secrets and never returns request headers here.
+ * Receives component responses and page data from an authenticated browser session.
+ * Decodes React Flight streams, resolves references, and maps structured profile data.
  */
 export class LinkedInRscProvider {
   constructor({ browserSession }) {
@@ -14,42 +16,61 @@ export class LinkedInRscProvider {
   }
 
   async getProfile(linkedinProfileUrl) {
-    const responses = await this.browserSession.captureProfileComponents(linkedinProfileUrl);
-    const components = responses.map((response) => ({
-      requestedComponent: componentNameFromRequestUrl(response.url),
-      componentsInStream: findComponentNames(parseFlightStream(response.body))
-    }));
+    const captureResult = await this.browserSession.captureProfileComponents(linkedinProfileUrl);
 
-    // The section mapper is introduced after its rules have been validated
-    // against the captured AboveActivity, Experience, and BelowActivity data.
+    // Support both array return and { responses, pageData } object return
+    const responses = Array.isArray(captureResult) ? captureResult : (captureResult.responses || []);
+    const pageData = captureResult.pageData || null;
+
+    const components = [];
+    const resolvedTrees = [];
+
+    for (const response of responses) {
+      const records = parseFlightStream(response.body);
+      const requestedComponent = componentNameFromRequestUrl(response.url);
+      const componentsInStream = findComponentNames(records);
+
+      components.push({
+        requestedComponent,
+        componentsInStream
+      });
+
+      const resolvedRecords = resolveFlightStream(records);
+      for (const record of resolvedRecords) {
+        if (record.value && typeof record.value === 'object') {
+          resolvedTrees.push(record.value);
+        }
+      }
+    }
+
+    const profile = mapLinkedInProfile({
+      sourceUrl: linkedinProfileUrl,
+      resolvedTrees,
+      pageData
+    });
+
+    const isComplete = Boolean(
+      profile.fullName &&
+      (profile.experience.length > 0 || profile.education.length > 0 || profile.headline)
+    );
+
     return {
       sourceUrl: linkedinProfileUrl,
       fetchedAt: new Date().toISOString(),
-      profile: emptyProfile(),
+      profile,
       meta: {
         provider: 'linkedin-rsc',
-        partial: true,
+        partial: !isComplete,
         capturedComponentCount: components.length,
-        components
+        components,
+        stats: {
+          experienceCount: profile.experience.length,
+          educationCount: profile.education.length,
+          skillsCount: profile.skills.length,
+          certificationsCount: profile.certifications.length,
+          languagesCount: profile.languages.length
+        }
       }
     };
   }
-}
-
-function emptyProfile() {
-  return {
-    firstName: null,
-    lastName: null,
-    fullName: null,
-    publicIdentifier: null,
-    headline: null,
-    location: { country: null, region: null, city: null, displayName: null },
-    about: null,
-    profilePictureUrl: null,
-    experience: [],
-    education: [],
-    skills: [],
-    certifications: [],
-    languages: []
-  };
 }

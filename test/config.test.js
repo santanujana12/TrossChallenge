@@ -7,6 +7,10 @@ test('configuration applies defaults', () => {
     host: '0.0.0.0',
     port: 3000,
     profileProvider: 'mock',
+    apiKey: null,
+    rateLimitMax: 30,
+    rateLimitWindowMs: 60000,
+    requestTimeoutMs: 45000,
     linkedin: { liAt: null, jSessionId: null, executablePath: undefined, headless: true }
   });
 });
