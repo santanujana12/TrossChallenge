@@ -2,7 +2,7 @@ import { extractPublicIdentifier } from './mapper.js';
 
 export function createVoyagerClient({ liAt, jSessionId, userAgent, timeoutMs = 15_000 } = {}) {
   const cleanLiAt = liAt ? String(liAt).trim() : '';
-  const cleanJSessionId = jSessionId ? String(jSessionId).trim().replace(/^["']|["']$/g, '') : '';
+  const cleanJSessionId = jSessionId ? String(jSessionId).trim().replace(/^["']|["']$/g, '');
 
   const defaultUserAgent = userAgent || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36';
 
@@ -42,6 +42,7 @@ export function createVoyagerClient({ liAt, jSessionId, userAgent, timeoutMs = 1
       const response = await fetch(dashUrl, {
         method: 'GET',
         headers,
+        redirect: 'manual',
         signal: controller.signal
       });
 
@@ -55,6 +56,7 @@ export function createVoyagerClient({ liAt, jSessionId, userAgent, timeoutMs = 1
       const legacyResponse = await fetch(legacyUrl, {
         method: 'GET',
         headers,
+        redirect: 'manual',
         signal: controller.signal
       });
 
