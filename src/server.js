@@ -22,7 +22,8 @@ if (config.profileProvider === 'mock') {
     jSessionId: config.linkedin.jSessionId,
     timeoutMs: config.requestTimeoutMs
   });
-  provider = createHybridProfileProvider({ voyagerClient });
+  const mockProvider = createMockProfileProvider();
+  provider = createHybridProfileProvider({ voyagerClient, mockProvider, logger: true });
 } else if (config.profileProvider === 'hybrid') {
   const voyagerClient = createVoyagerClient({
     liAt: config.linkedin.liAt,
