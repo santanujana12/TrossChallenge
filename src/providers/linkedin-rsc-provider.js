@@ -4,21 +4,16 @@ import {
   parseFlightStream
 } from '../linkedin/flight.js';
 import { resolveFlightStream } from '../linkedin/flight-resolver.js';
-import { emptyProfile, mapLinkedInProfile } from '../linkedin/mapper.js';
+import { mapLinkedInProfile } from '../linkedin/mapper.js';
 
 /**
- * Receives component responses and page data from an authenticated browser session.
- * Decodes React Flight streams, resolves references, and maps structured profile data.
+ * Functional factory for the LinkedIn RSC Provider.
+ * Decodes React Flight streams from browser responses, resolves references, and maps structured data.
  */
-export class LinkedInRscProvider {
-  constructor({ browserSession }) {
-    this.browserSession = browserSession;
-  }
+export function createLinkedInRscProvider({ browserSession }) {
+  async function getProfile(linkedinProfileUrl) {
+    const captureResult = await browserSession.captureProfileComponents(linkedinProfileUrl);
 
-  async getProfile(linkedinProfileUrl) {
-    const captureResult = await this.browserSession.captureProfileComponents(linkedinProfileUrl);
-
-    // Support both array return and { responses, pageData } object return
     const responses = Array.isArray(captureResult) ? captureResult : (captureResult.responses || []);
     const pageData = captureResult.pageData || null;
 
@@ -73,4 +68,9 @@ export class LinkedInRscProvider {
       }
     };
   }
+
+  return { getProfile };
 }
+
+// Backward-compatibility alias
+export const LinkedInRscProvider = createLinkedInRscProvider;

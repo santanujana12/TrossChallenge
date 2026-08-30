@@ -4,6 +4,54 @@ A robust, HTTPS-ready REST API built with Node.js, Fastify, and Playwright that 
 
 ---
 
+## Deep-Dive: What is Server-Driven UI (SDUI)?
+
+### 1. Client-Driven vs. Server-Driven UI
+- **Traditional Client-Driven UI**: The frontend (React web, iOS, Android) hardcodes the visual layout and structure, queries static REST/GraphQL endpoints for raw data (e.g. `{ "name": "Ada", "title": "Engineer" }`), and decides how and where to render the UI components.
+- **Server-Driven UI (SDUI)**: The **server dictates both the data and the exact UI component tree** dynamically at runtime. The server streams a declarative layout telling the client: *"Render Component A with props X, then render Child Component B inside it with data Y"*. The frontend acts as a generic rendering engine.
+
+```text
+┌────────────────────────────────────────────────────────┐
+│                   Traditional Architecture             │
+│  [Client (Hardcoded Layout)] <──(JSON Data)── [Backend API]
+└────────────────────────────────────────────────────────┘
+
+┌────────────────────────────────────────────────────────┐
+│               Server-Driven UI (SDUI) Architecture     │
+│  [Client (Generic Engine)] <──(Component Stream)── [Backend SDUI Engine]
+│                               (Layout + Data + Graph)  │
+└────────────────────────────────────────────────────────┘
+```
+
+### 2. Why Tech Giants (LinkedIn, Airbnb, Meta) Use SDUI
+1. **Zero-Deploy UI Iteration & A/B Testing**: Backend engineers can reorder sections, test new card designs, or add profile badges instantly across Web, iOS, and Android without deploying frontend code or waiting for app store releases.
+2. **Progressive Streaming & Perceived Performance**: The server streams high-priority above-the-fold components first (`profileCardsAboveActivity`), followed by heavy below-the-fold modules (`profileCardsExperienceOnly`, `profileCardsBelowActivity...`) as the user scrolls.
+3. **Unified Component Contracts**: The same component hierarchy powers both web and native mobile apps.
+
+### 3. How LinkedIn Implements SDUI with React Server Components (RSC)
+LinkedIn implements SDUI using **React Server Component (RSC) Flight streams**:
+- Component data is requested via:
+  ```text
+  POST /flagship-web/rsc-action/actions/component?componentId=com.linkedin...&sduiid=...&parentSpanId=...
+  ```
+- The response is served as binary/raw UTF-8 with `Content-Type: application/octet-stream`.
+- Responses consist of newline-delimited line records with lazy reference pointers (`$L<id>`):
+  ```text
+  0:{"componentKey":"com.linkedin.sdui.generated.profile.dsl.impl.profileCardsAboveActivity",...}
+  1:I["./module.js",[],"Component"]
+  2:{"title":"Software Engineer","company":"$L3"}
+  3:{"name":"Microsoft","logo":"$L4"}
+  ```
+
+### 4. Why Traditional Scrapers Fail & How Our Solution Works
+- **Why Traditional Scrapers Fail**: Static HTML scrapers (Cheerio/BeautifulSoup) find only empty hydration skeletons, and REST/GraphQL sniffers fail because profile data is no longer sent over traditional REST endpoints.
+- **How This Engine Works**: 
+  1. Intercepts the raw `application/octet-stream` RSC Flight streams via an isolated in-memory Playwright session.
+  2. Resolves `$L<id>` reference pointer graphs with circular-reference protection.
+  3. Semantically extracts and maps identity, experience, education, skills, certifications, and languages into clean normalized JSON.
+
+---
+
 ## Features
 
 - **Reverse Engineered React Flight / SDUI Parser**: Intercepts and decodes LinkedIn's Server-Driven UI (SDUI) React Server Component (`application/octet-stream`) Flight wire streams.
@@ -27,31 +75,23 @@ A robust, HTTPS-ready REST API built with Node.js, Fastify, and Playwright that 
 
 ---
 
-## Reverse Engineering Approach
+## Architecture & System Design
 
-### 1. The Challenge with Modern LinkedIn Profiles
-Modern LinkedIn profile pages no longer rely on simple public HTML scraping or static GraphQL REST endpoints. Profile cards are rendered using **React Server Components (RSC) / Server-Driven UI (SDUI)** streaming over HTTP POST requests to:
-
-```text
-POST /flagship-web/rsc-action/actions/component?componentId=...&sduiid=...&parentSpanId=...
+```mermaid
+flowchart TD
+    Client["Client / Postman / cURL"] -->|POST /v1/profiles| Fastify["Fastify Server (app.js)"]
+    Fastify --> Security["Security Guard (API Key Auth + Rate Limiter)"]
+    Security --> ProfileService["Profile Service (profile-service.js)"]
+    ProfileService --> Provider["LinkedIn RSC Provider (linkedin-rsc-provider.js)"]
+    Provider --> BrowserSession["Isolated Browser Context (browser-session.js)"]
+    BrowserSession -->|Injects li_at & JSESSIONID in-memory| LinkedIn["LinkedIn Live Page"]
+    LinkedIn -->|Streams SDUI Component Octet-Streams| NetworkInterceptor["Network Interceptor (/actions/component)"]
+    NetworkInterceptor --> FlightDecoder["React Flight Stream Parser (flight.js)"]
+    FlightDecoder --> Resolver["Reference Graph Resolver (flight-resolver.js)"]
+    Resolver --> Mapper["Semantic Field Mapper (mapper.js)"]
+    Mapper -->|Normalized JSON| Fastify
+    Fastify -->|200 OK + Structured Profile JSON| Client
 ```
-
-The response header is `Content-Type: application/octet-stream` containing newline-delimited React Flight records:
-```text
-0:{"componentKey":"com.linkedin.sdui.generated.profile.dsl.impl.profileCardsAboveActivity",...}
-1:I["./module.js",[],"Component"]
-2:{"title":"Software Engineer","company":"$L3"}
-```
-
-### 2. The Solution Architecture
-1. **Isolated Browser Worker**: A short-lived Playwright Chromium instance is initialized with in-memory session cookies (`li_at` and `JSESSIONID`).
-2. **Smooth Page Traversal**: The worker navigates to the target profile URL and performs controlled viewport scrolling to trigger lazy loading of below-the-fold component streams.
-3. **Flight Stream Interception**: Intercepts raw `application/octet-stream` responses corresponding to:
-   - `profileCardsAboveActivity` (Identity, headline, about, top skills, images)
-   - `profileCardsExperienceOnly` (Full work history and positions)
-   - `profileCardsBelowActivityPart1WithoutExp` (Education, certifications, projects)
-   - `profileCardsBelowActivity...` (Skills, languages, interests)
-4. **Reference Resolution & Semantic Mapping**: Resolves lazy reference pointers (`$L<id>`) into coherent trees, parses LinkedIn VectorArtifact image models, and normalizes fields into the standardized JSON response contract.
 
 ---
 
@@ -90,7 +130,7 @@ Fetches and structures LinkedIn profile data.
 ```json
 {
   "sourceUrl": "https://www.linkedin.com/in/satyanadella/",
-  "fetchedAt": "2026-08-28T22:00:00.000Z",
+  "fetchedAt": "2026-08-29T14:00:00.000Z",
   "profile": {
     "firstName": "Satya",
     "lastName": "Nadella",
@@ -199,7 +239,7 @@ Fetches and structures LinkedIn profile data.
 ### 2. Installation
 ```bash
 # Clone the repository
-git clone <your-repo-url>
+git clone https://github.com/santanujana12/TrossChallenge.git
 cd TrossChallenge
 
 # Install dependencies
@@ -254,7 +294,7 @@ The suite includes **33 unit and integration tests** covering routing, validatio
 
 ## Production Deployment
 
-### Option A: Docker Deployment (Render, Railway, Fly.io, Cloud Run)
+### Docker Deployment (Render, Railway, Fly.io, Cloud Run)
 The included `Dockerfile` is based on Debian Bookworm Slim with Chromium and system libraries pre-installed.
 
 1. **Deploy to Render / Railway / Fly.io / GCP Cloud Run**:

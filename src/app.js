@@ -51,7 +51,8 @@ export function buildApp({ profileService, config = {}, logger = false }) {
         request.log.error({ err: safeMessage }, 'Profile retrieval failed');
         return reply.code(502).send({
           error: 'PROFILE_RETRIEVAL_FAILED',
-          message: 'Could not retrieve the LinkedIn profile.'
+          message: 'Could not retrieve the LinkedIn profile.',
+          details: safeMessage
         });
       }
     }

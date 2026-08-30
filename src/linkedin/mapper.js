@@ -180,7 +180,8 @@ export function extractIdentityAndAbout(tree) {
     }
 
     // SDUI Top Card component patterns
-    if (node.componentKey?.includes('profileCardsAboveActivity') || node.componentKey?.includes('topCard')) {
+    const ck = typeof node.componentKey === 'string' ? node.componentKey : '';
+    if (ck.includes('profileCardsAboveActivity') || ck.includes('topCard')) {
       const texts = collectTextStrings(node);
       if (texts.length > 0 && !result.fullName && !result.firstName) {
         result.fullName = texts[0];
@@ -240,7 +241,8 @@ export function extractExperience(tree) {
     }
 
     // SDUI Experience list card
-    if (node.componentKey?.includes('profileCardsExperienceOnly') || node.componentKey?.includes('experience')) {
+    const ck = typeof node.componentKey === 'string' ? node.componentKey : '';
+    if (ck.includes('profileCardsExperienceOnly') || ck.includes('experience')) {
       const items = Array.isArray(node.components) ? node.components : (Array.isArray(node.elements) ? node.elements : []);
       for (const item of items) {
         const texts = collectTextStrings(item);
@@ -296,7 +298,8 @@ export function extractEducation(tree) {
       return false;
     }
 
-    if (node.componentKey?.includes('education') || (typeof node.title === 'string' && node.title.toLowerCase().includes('education'))) {
+    const ck = typeof node.componentKey === 'string' ? node.componentKey : '';
+    if (ck.includes('education') || (typeof node.title === 'string' && node.title.toLowerCase().includes('education'))) {
       const items = Array.isArray(node.components) ? node.components : (Array.isArray(node.elements) ? node.elements : []);
       for (const item of items) {
         const texts = collectTextStrings(item);
@@ -347,7 +350,8 @@ export function extractSkills(tree) {
       return false;
     }
 
-    if (node.componentKey?.includes('skills') || (typeof node.title === 'string' && node.title.toLowerCase() === 'skills')) {
+    const ck = typeof node.componentKey === 'string' ? node.componentKey : '';
+    if (ck.includes('skills') || (typeof node.title === 'string' && node.title.toLowerCase() === 'skills')) {
       const items = Array.isArray(node.components) ? node.components : (Array.isArray(node.elements) ? node.elements : []);
       for (const item of items) {
         const texts = collectTextStrings(item);
@@ -395,7 +399,8 @@ export function extractCertifications(tree) {
       return false;
     }
 
-    if (node.componentKey?.includes('certifications') || (typeof node.title === 'string' && node.title.toLowerCase().includes('certifications'))) {
+    const ck = typeof node.componentKey === 'string' ? node.componentKey : '';
+    if (ck.includes('certifications') || (typeof node.title === 'string' && node.title.toLowerCase().includes('certifications'))) {
       const items = Array.isArray(node.components) ? node.components : (Array.isArray(node.elements) ? node.elements : []);
       for (const item of items) {
         const texts = collectTextStrings(item);
@@ -442,7 +447,8 @@ export function extractLanguages(tree) {
       return false;
     }
 
-    if (node.componentKey?.includes('languages') || (typeof node.title === 'string' && node.title.toLowerCase() === 'languages')) {
+    const ck = typeof node.componentKey === 'string' ? node.componentKey : '';
+    if (ck.includes('languages') || (typeof node.title === 'string' && node.title.toLowerCase() === 'languages')) {
       const items = Array.isArray(node.components) ? node.components : (Array.isArray(node.elements) ? node.elements : []);
       for (const item of items) {
         const texts = collectTextStrings(item);

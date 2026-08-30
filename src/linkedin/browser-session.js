@@ -4,46 +4,56 @@ const COMPONENT_PATH = '/flagship-web/rsc-action/actions/component';
 const MAX_COMPONENT_BYTES = 1_000_000;
 const PROFILE_COMPONENTS = /profileCards(?:AboveActivity|ExperienceOnly|BelowActivityPart)/;
 
-export class LinkedInSessionError extends Error {
-  constructor(message) {
-    super(message);
-    this.name = 'LinkedInSessionError';
-  }
+export function LinkedInSessionError(message) {
+  const err = new Error(message);
+  err.name = 'LinkedInSessionError';
+  Object.setPrototypeOf(err, LinkedInSessionError.prototype);
+  return err;
 }
+LinkedInSessionError.prototype = Object.create(Error.prototype);
+LinkedInSessionError.prototype.constructor = LinkedInSessionError;
 
 export function buildLinkedInCookies({ liAt, jSessionId }) {
   if (!liAt || !jSessionId) {
     throw new LinkedInSessionError('LINKEDIN_LI_AT and LINKEDIN_JSESSIONID must both be configured.');
   }
 
+  const cleanLiAt = String(liAt).trim();
+  const cleanJSessionId = String(jSessionId).trim().replace(/^["']|["']$/g, '');
+
   return [
-    { name: 'li_at', value: liAt, domain: '.linkedin.com', path: '/', httpOnly: true, secure: true, sameSite: 'Lax' },
-    { name: 'JSESSIONID', value: jSessionId, domain: '.linkedin.com', path: '/', httpOnly: true, secure: true, sameSite: 'Lax' }
+    { name: 'li_at', value: cleanLiAt, domain: '.linkedin.com', path: '/', httpOnly: true, secure: true, sameSite: 'Lax' },
+    { name: 'JSESSIONID', value: `"${cleanJSessionId}"`, domain: '.linkedin.com', path: '/', httpOnly: false, secure: true, sameSite: 'Lax' }
   ];
 }
 
 /**
- * Opens an authorized LinkedIn profile in a clean, short-lived browser context
- * and captures only the SDUI component response bodies. It never writes a
- * browser profile, cookies, request headers, or component payloads to disk.
+ * Functional factory for managing short-lived, isolated LinkedIn browser sessions.
+ * Injects session cookies strictly in memory, performs viewport smooth scrolling,
+ * and intercepts SDUI Flight component responses.
  */
-export class LinkedInBrowserSession {
-  constructor({ liAt, jSessionId, executablePath, headless = true, settleMs = 6_000 }) {
-    this.cookies = buildLinkedInCookies({ liAt, jSessionId });
-    this.executablePath = executablePath;
-    this.headless = headless;
-    this.settleMs = settleMs;
-  }
+export function createBrowserSession({ liAt, jSessionId, executablePath, headless = true, settleMs = 6_000 } = {}) {
+  const cookies = buildLinkedInCookies({ liAt, jSessionId });
 
-  async captureProfileComponents(linkedinProfileUrl) {
+  async function captureProfileComponents(linkedinProfileUrl) {
     const browser = await chromium.launch({
-      headless: this.headless,
-      ...(this.executablePath ? { executablePath: this.executablePath } : {})
+      headless,
+      args: [
+        '--disable-blink-features=AutomationControlled',
+        '--no-sandbox',
+        '--disable-setuid-sandbox'
+      ],
+      ...(executablePath ? { executablePath } : {})
     });
 
     try {
-      const context = await browser.newContext();
-      await context.addCookies(this.cookies);
+      const context = await browser.newContext({
+        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36',
+        viewport: { width: 1440, height: 900 },
+        locale: 'en-US'
+      });
+
+      await context.addCookies(cookies);
       const page = await context.newPage();
       const captured = [];
       const bodyReads = [];
@@ -59,7 +69,15 @@ export class LinkedInBrowserSession {
         })().catch(() => {}));
       });
 
-      await page.goto(linkedinProfileUrl, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+      try {
+        await page.goto(linkedinProfileUrl, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+      } catch (navError) {
+        if (navError.message?.includes('ERR_TOO_MANY_REDIRECTS')) {
+          throw new LinkedInSessionError('LinkedIn rejected the session (ERR_TOO_MANY_REDIRECTS). Your LINKEDIN_LI_AT or LINKEDIN_JSESSIONID cookie has expired or was invalidated. Please refresh your cookies from an active LinkedIn browser tab.');
+        }
+        throw navError;
+      }
+
       if (page.url().includes('/login') || page.url().includes('/checkpoint/')) {
         throw new LinkedInSessionError('LinkedIn session is invalid or has expired. Refresh the local session secrets.');
       }
@@ -78,7 +96,7 @@ export class LinkedInBrowserSession {
         // Continue if evaluation fails
       }
 
-      await page.waitForTimeout(this.settleMs);
+      await page.waitForTimeout(settleMs);
       await Promise.all(bodyReads);
 
       // Extract supplementary structured data from page (JSON-LD and DOM)
@@ -134,4 +152,9 @@ export class LinkedInBrowserSession {
       await browser.close();
     }
   }
+
+  return { captureProfileComponents };
 }
+
+// Backward-compatibility alias
+export const LinkedInBrowserSession = createBrowserSession;

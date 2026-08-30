@@ -1,5 +1,8 @@
-export class MockProfileProvider {
-  async getProfile(linkedinProfileUrl) {
+/**
+ * Functional factory for local mock profile data.
+ */
+export function createMockProfileProvider() {
+  async function getProfile(linkedinProfileUrl) {
     const slug = new URL(linkedinProfileUrl).pathname.split('/').filter(Boolean).at(-1);
 
     return {
@@ -23,4 +26,9 @@ export class MockProfileProvider {
       meta: { provider: 'mock', partial: true }
     };
   }
+
+  return { getProfile };
 }
+
+// Backward-compatibility alias
+export const MockProfileProvider = createMockProfileProvider;

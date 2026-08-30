@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { LinkedInRscProvider } from '../src/providers/linkedin-rsc-provider.js';
+import { createLinkedInRscProvider } from '../src/providers/linkedin-rsc-provider.js';
 
-test('LinkedInRscProvider resolves flight streams and returns structured profile', async () => {
+test('createLinkedInRscProvider resolves flight streams and returns structured profile', async () => {
   const topCardPayload = [
     '0:{"componentKey":"com.linkedin.sdui.generated.profile.dsl.impl.profileCardsAboveActivity","firstName":"Grace","lastName":"Hopper","headline":"Computer Scientist & US Navy Rear Admiral","summary":"Pioneered machine-independent programming languages.","locationName":"Arlington, Virginia, United States"}'
   ].join('\n');
@@ -29,7 +29,7 @@ test('LinkedInRscProvider resolves flight streams and returns structured profile
     }
   };
 
-  const provider = new LinkedInRscProvider({ browserSession: mockBrowserSession });
+  const provider = createLinkedInRscProvider({ browserSession: mockBrowserSession });
   const result = await provider.getProfile('https://www.linkedin.com/in/grace-hopper/');
 
   assert.equal(result.sourceUrl, 'https://www.linkedin.com/in/grace-hopper/');

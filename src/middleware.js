@@ -6,12 +6,14 @@
  * - Redacted error sanitizer
  */
 
-export class TimeoutError extends Error {
-  constructor(message = 'Request timed out.') {
-    super(message);
-    this.name = 'TimeoutError';
-  }
+export function TimeoutError(message = 'Request timed out.') {
+  const err = new Error(message);
+  err.name = 'TimeoutError';
+  Object.setPrototypeOf(err, TimeoutError.prototype);
+  return err;
 }
+TimeoutError.prototype = Object.create(Error.prototype);
+TimeoutError.prototype.constructor = TimeoutError;
 
 /**
  * Creates a preHandler hook to validate the API key if configured.
