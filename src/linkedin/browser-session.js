@@ -1,6 +1,8 @@
 import { chromium } from 'playwright';
 
 const COMPONENT_PATH = '/flagship-web/rsc-action/actions/component';
+const MAX_COMPONENT_BYTES = 1_000_000;
+const PROFILE_COMPONENTS = /profileCards(?:AboveActivity|ExperienceOnly|BelowActivityPart)/;
 
 export class LinkedInSessionError extends Error {
   constructor(message) {
@@ -49,10 +51,12 @@ export class LinkedInBrowserSession {
       page.on('response', (response) => {
         if (!response.url().includes(COMPONENT_PATH)) return;
         bodyReads.push((async () => {
+          if (!PROFILE_COMPONENTS.test(new URL(response.url()).searchParams.get('componentId') || '')) return;
           const headers = await response.allHeaders();
           if (!headers['content-type']?.includes('application/octet-stream')) return;
-          captured.push({ url: response.url(), body: (await response.body()).toString('utf8') });
-        })());
+          const body = await response.body();
+          if (body.length <= MAX_COMPONENT_BYTES) captured.push({ url: response.url(), body: body.toString('utf8') });
+        })().catch(() => {}));
       });
 
       await page.goto(linkedinProfileUrl, { waitUntil: 'domcontentloaded', timeout: 30_000 });
@@ -65,7 +69,7 @@ export class LinkedInBrowserSession {
         await page.evaluate(async () => {
           const distance = 400;
           const delay = 100;
-          while (document.scrollingElement.scrollTop + window.innerHeight < document.scrollingElement.scrollHeight) {
+          for (let steps = 0; steps < 30 && document.scrollingElement.scrollTop + window.innerHeight < document.scrollingElement.scrollHeight; steps += 1) {
             document.scrollingElement.scrollBy(0, distance);
             await new Promise((resolve) => setTimeout(resolve, delay));
           }

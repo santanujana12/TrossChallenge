@@ -18,3 +18,9 @@ test('configuration applies defaults', () => {
 test('configuration rejects an invalid port', () => {
   assert.throws(() => readConfig({ PORT: 'not-a-port' }), /PORT must be/);
 });
+
+test('configuration rejects invalid operational limits', () => {
+  assert.throws(() => readConfig({ RATE_LIMIT_MAX: '0' }), /RATE_LIMIT_MAX/);
+  assert.throws(() => readConfig({ RATE_LIMIT_WINDOW_MS: 'invalid' }), /RATE_LIMIT_WINDOW_MS/);
+  assert.throws(() => readConfig({ REQUEST_TIMEOUT_MS: '-1' }), /REQUEST_TIMEOUT_MS/);
+});
