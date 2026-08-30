@@ -60,7 +60,7 @@ export function createRateLimiter({ max = 30, windowMs = 60_000 } = {}) {
         store.delete(key);
       }
     }
-  }, Math.max(windowMs, 30_000));
+  }, Math.max(windowMs, 30_000)); //30seconds
 
   // Allow Node process to exit without waiting on the cleanup timer
   if (cleanupInterval.unref) cleanupInterval.unref();
@@ -126,7 +126,7 @@ export function sanitizeErrorMessage(error) {
   if (!error) return 'An unexpected error occurred.';
   const message = error.message || String(error);
 
-  // Redact any occurrences of cookie values, tokens, or URL query parameters
+  // Remove any occurrences of cookie values, tokens, or URL query parameters
   return message
     .replace(/(li_at|JSESSIONID|session|token|key)=[^\s&;]+/gi, '$1=[REDACTED]')
     .replace(/(?:Bearer\s+)[A-Za-z0-9_.-]+/gi, 'Bearer [REDACTED]')
