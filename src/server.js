@@ -5,6 +5,8 @@ import { createProfileService } from './profile-service.js';
 import { createMockProfileProvider } from './providers/mock-profile-provider.js';
 import { createBrowserSession } from './linkedin/browser-session.js';
 import { createLinkedInRscProvider } from './providers/linkedin-rsc-provider.js';
+import { createVoyagerClient } from './linkedin/voyager-client.js';
+import { createHybridProfileProvider } from './providers/hybrid-profile-provider.js';
 
 const config = readConfig();
 
@@ -14,6 +16,29 @@ if (config.profileProvider === 'mock') {
 } else if (config.profileProvider === 'linkedin-rsc') {
   const browserSession = createBrowserSession(config.linkedin);
   provider = createLinkedInRscProvider({ browserSession });
+} else if (config.profileProvider === 'linkedin-voyager') {
+  const voyagerClient = createVoyagerClient({
+    liAt: config.linkedin.liAt,
+    jSessionId: config.linkedin.jSessionId,
+    timeoutMs: config.requestTimeoutMs
+  });
+  provider = createHybridProfileProvider({ voyagerClient });
+} else if (config.profileProvider === 'hybrid') {
+  const voyagerClient = createVoyagerClient({
+    liAt: config.linkedin.liAt,
+    jSessionId: config.linkedin.jSessionId,
+    timeoutMs: config.requestTimeoutMs
+  });
+  const browserSession = createBrowserSession(config.linkedin);
+  const rscProvider = createLinkedInRscProvider({ browserSession });
+  const mockProvider = createMockProfileProvider();
+
+  provider = createHybridProfileProvider({
+    voyagerClient,
+    rscProvider,
+    mockProvider,
+    logger: true
+  });
 } else {
   throw new Error(`Unsupported PROFILE_PROVIDER: ${config.profileProvider}`);
 }
