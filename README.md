@@ -87,71 +87,246 @@ Every successful request returns a clean, predictable schema with strict `null` 
 
 ```json
 {
-  "sourceUrl": "https://www.linkedin.com/in/satyanadella/",
-  "fetchedAt": "2026-08-30T14:40:00.000Z",
-  "profile": {
-    "firstName": "Satya",
-    "lastName": "Nadella",
-    "fullName": "Satya Nadella",
-    "publicIdentifier": "satyanadella",
-    "headline": "Chairman and CEO at Microsoft",
-    "location": {
-      "country": "United States",
-      "region": "Washington",
-      "city": "Redmond",
-      "displayName": "Redmond, Washington, United States"
+    "sourceUrl": "https://www.linkedin.com/in/santanu-jana-366535166/",
+    "fetchedAt": "2026-08-30T21:21:50.159Z",
+    "profile": {
+        "firstName": "Santanu",
+        "lastName": "Jana",
+        "fullName": "Santanu Jana",
+        "publicIdentifier": "santanu-jana-366535166",
+        "headline": "Senior Frontend Engineer | React, Redux, TypeScript | Micro-Frontends & Performance Expert",
+        "location": {
+            "country": null,
+            "region": null,
+            "city": null,
+            "displayName": null
+        },
+        "about": "I’m a frontend engineer focused on building fast, scalable, and reliable product experiences with React, TypeScript, and Next.js. Over the past 5+ years, I’ve worked on enterprise systems that required strong architecture, thoughtful UX, and measurable performance improvements. At Infosys, I helped build a KYC workflow platform processing 500K+ annual submissions, designed validation-heavy user flows, and improved testing reliability with 85%+ unit coverage and 77% mutation coverage. At Accenture, I contributed to a micro-frontend architecture used by 6 teams, helped reduce Lighthouse scores from 62 to 90+, and improved frontend performance through lazy loading, code splitting, and reusable design systems.I care deeply about writing clean, maintainable code and solving real product problems, not just shipping features. My work spans performance optimization, accessibility, state management, API integration, and frontend architecture at scale. I also enjoy learning beyond my core stack, which is why I’ve built side projects with Next.js, GraphQL, Firebase, and AI-powered workflows to keep expanding my technical depth.I’m now looking for frontend roles where I can take ownership of difficult product challenges, collaborate with strong engineering teams, and build experiences that are both technically solid and valuable to users.",
+        "profilePictureUrl": "https://media.licdn.com/dms/image/v2/D5603AQEIw8Pwjo3hIA/profile-displayphoto-shrink_800_800/profile-displayphoto-shrink_800_800/0/1695324149878?e=1789603200&v=beta&t=98QbbDuUdjDzXfT6LPp6mFI5-2bIi43IxLPUEjuxsAA",
+        "bannerPictureUrl": null,
+        "experience": [
+            {
+                "title": "Senior Associate Consultant",
+                "companyName": "Infosys",
+                "companyLogoUrl": null,
+                "employmentType": null,
+                "location": "Pune District",
+                "startDate": null,
+                "endDate": null,
+                "dateRange": null,
+                "duration": null,
+                "description": "Built a React-based financial crime trigger management tool from scratch, replacing a manual review process across ops teams.\nPrevented data loss by blocking navigation during unsaved form states and added journey-linking flows for related cases.\nBuilt KYC search and document management features supporting lookup by Journey ID, Case ID, and Client ID.\nImproved validation reliability with 77% mutation testing coverage and 85%+ unit test coverage using Jest and React Testing Library.\nLed code reviews for a 4-person team and reduced merge turnaround by 25% through GitLab workflow standards."
+            },
+            {
+                "title": "Software Engineering Analyst",
+                "companyName": "Accenture",
+                "companyLogoUrl": null,
+                "employmentType": null,
+                "location": "Bengaluru, Karnataka, India",
+                "startDate": null,
+                "endDate": null,
+                "dateRange": null,
+                "duration": null,
+                "description": "Led frontend architecture for enterprise banking applications, specializing in micro-frontend design and team scalability.\n\n🎯 KEY ACHIEVEMENTS:\n\nMicro-Frontend Architecture (SME Banking Portal):\n- Designed micro-frontend architecture using Single SPA, enabling 6 independent teams to develop features in parallel without conflicts\n- Improved deployment velocity by 40% through organizational design system and routing strategies\n- Reduced bundle overhead by 25% and improved Time to Interactive by 2.5 seconds through Redux Toolkit optimization\n- Created reusable component library and design patterns adopted across product teams\n\nTechnical Integration:\n- Successfully integrated React with legacy AngularJS systems, enabling gradual modernization\n- Implemented OAuth 2.0 SSO integration for mobile authentication\n- Built protected routing system with JWT bearer token authentication\n\nTechnical Stack: React.js, Single SPA (Micro-Frontends), Redux Toolkit, Vite, AngularJS, OAuth 2.0\n\nImpact: Transformed development workflow for 6 engineering teams, enabling faster feature delivery while maintaining code quality and performance standards. Architecture patterns adopted as standard across product organization."
+            },
+            {
+                "title": "Associate Software Engineer",
+                "companyName": "Accenture",
+                "companyLogoUrl": null,
+                "employmentType": null,
+                "location": "Kolkata, West Bengal, India",
+                "startDate": null,
+                "endDate": null,
+                "dateRange": null,
+                "duration": null,
+                "description": "Independently developed and maintained frontend applications with focus on performance, security, and user experience.\n\n🎯 KEY ACHIEVEMENTS:\n\nInternal Dashboard for Affiliates:\n- Built dashboard supporting 5K daily active users with comprehensive CRUD operations, advanced search, sorting, and filtering\n- Implemented role-based access control with OAuth 2.0 and JWT authentication supporting 3 user roles (super-admin, admin, user)\n- Developed secure Single Sign-On (SSO) integration\n\nPerformance Optimization:\n- Reduced bundle size by 40% through lazy loading and memoization techniques\n- Improved Lighthouse score from 62 to 90 (45% improvement)\n- Cut task completion time from 3 minutes to 1.5 minutes (50% improvement)\n\nTechnical Mentorship:\n- Served as technical resource for 5 team members, providing troubleshooting support\n- Shared best practices on React component architecture and state management\n\nTechnical Stack: React.js, Vite, Material UI, Chakra UI, OAuth 2.0, JWT, Axios, RESTful APIs, Custom Hooks\n\nImpact: Delivered high-quality, performant applications that improved operational efficiency for thousands of internal users while maintaining security and accessibility standards."
+            },
+            {
+                "title": null,
+                "companyName": "Accenture",
+                "companyLogoUrl": null,
+                "employmentType": null,
+                "location": null,
+                "startDate": null,
+                "endDate": null,
+                "dateRange": null,
+                "duration": null,
+                "description": null
+            },
+            {
+                "title": null,
+                "companyName": "Infosys",
+                "companyLogoUrl": null,
+                "employmentType": null,
+                "location": null,
+                "startDate": null,
+                "endDate": null,
+                "dateRange": null,
+                "duration": null,
+                "description": null
+            },
+            {
+                "title": "Volunteer",
+                "companyName": "PANKH FOUNDATION",
+                "companyLogoUrl": null,
+                "employmentType": null,
+                "location": null,
+                "startDate": null,
+                "endDate": null,
+                "dateRange": null,
+                "duration": null,
+                "description": "I served as a volunteer here at PANKH FOUNDATION NGO  where various types of social services done like helping those people who are in need of food,clothing etc. We also organize various types of giveaway programmes,cultural activities like sit and draw competition,photography contests,music related activities etc."
+            }
+        ],
+        "education": [
+            {
+                "schoolName": "Netaji Subhash Engineering College 109",
+                "degreeName": "Bachelor of Technology - BTech",
+                "fieldOfStudy": "Applied Electronics and Instrumentation Engineering",
+                "startDate": null,
+                "endDate": null,
+                "dateRange": null,
+                "grade": "B",
+                "activities": null,
+                "description": null,
+                "schoolLogoUrl": null
+            },
+            {
+                "schoolName": "Nava Nalanda",
+                "degreeName": "Secondary Education",
+                "fieldOfStudy": null,
+                "startDate": null,
+                "endDate": null,
+                "dateRange": null,
+                "grade": "A",
+                "activities": null,
+                "description": null,
+                "schoolLogoUrl": null
+            },
+            {
+                "schoolName": "Nava Nalanda",
+                "degreeName": "Higher Secondary Examination",
+                "fieldOfStudy": "Computer Science",
+                "startDate": null,
+                "endDate": null,
+                "dateRange": null,
+                "grade": "A",
+                "activities": null,
+                "description": null,
+                "schoolLogoUrl": null
+            }
+        ],
+        "skills": [
+            {
+                "name": "React.js",
+                "endorsementCount": null
+            },
+            {
+                "name": "Cascading Style Sheets (CSS)",
+                "endorsementCount": null
+            },
+            {
+                "name": "React JS",
+                "endorsementCount": null
+            },
+            {
+                "name": "redux toolkit",
+                "endorsementCount": null
+            },
+            {
+                "name": "C (Programming Language)",
+                "endorsementCount": null
+            },
+            {
+                "name": "blob",
+                "endorsementCount": null
+            },
+            {
+                "name": "JavaScript",
+                "endorsementCount": null
+            },
+            {
+                "name": "TypeScript",
+                "endorsementCount": null
+            },
+            {
+                "name": "C++",
+                "endorsementCount": null
+            },
+            {
+                "name": "Next.js",
+                "endorsementCount": null
+            },
+            {
+                "name": "HTML5",
+                "endorsementCount": null
+            }
+        ],
+        "certifications": [
+            {
+                "name": "Introduction to C++ Excellence Certificate",
+                "authority": "Coding Ninjas India",
+                "issueDate": null,
+                "expirationDate": null,
+                "credentialId": "112923167a3bc83e858fa431b0cb95927bbbbe7",
+                "credentialUrl": "http://files.codingninjas.in/certificate112923167a3bc83e858fa431b0cb95927bbbbe7.pdf",
+                "logoUrl": null
+            },
+            {
+                "name": "Problem Solving(Basic)",
+                "authority": "HackerRank",
+                "issueDate": null,
+                "expirationDate": null,
+                "credentialId": "6A99D4E8DB57",
+                "credentialUrl": "https://www.hackerrank.com/certificates/6a99d4e8db57",
+                "logoUrl": null
+            },
+            {
+                "name": "Next.js App Router Fundamentals",
+                "authority": "Vercel",
+                "issueDate": null,
+                "expirationDate": null,
+                "credentialId": "dashboard-app",
+                "credentialUrl": "https://nextjs.org/learn/certificate?course=dashboard-app&user=155545&certId=dashboard-app-155545-1775497293745",
+                "logoUrl": null
+            },
+            {
+                "name": "Data Structures in C++ Excellence Certificate",
+                "authority": "Coding Ninjas",
+                "issueDate": null,
+                "expirationDate": null,
+                "credentialId": "112923291dd4c1a9c7958c1203e9066c9bcb6c8",
+                "credentialUrl": "http://files.codingninjas.in/certificate112923291dd4c1a9c7958c1203e9066c9bcb6c8.pdf",
+                "logoUrl": null
+            }
+        ],
+        "languages": [
+            {
+                "name": "Bengali",
+                "proficiency": "PROFESSIONAL_WORKING"
+            },
+            {
+                "name": "Hindi",
+                "proficiency": "LIMITED_WORKING"
+            },
+            {
+                "name": "English",
+                "proficiency": "PROFESSIONAL_WORKING"
+            }
+        ]
     },
-    "about": "As chairman and CEO of Microsoft, I define my mission as empowering every person and every organization on the planet to achieve more.",
-    "profilePictureUrl": "https://media.licdn.com/dms/image/v2/...",
-    "bannerPictureUrl": null,
-    "experience": [
-      {
-        "title": "Chairman and CEO",
-        "companyName": "Microsoft",
-        "companyLogoUrl": null,
-        "employmentType": null,
-        "location": "Greater Seattle Area",
-        "startDate": "2014-02",
-        "endDate": "Present",
-        "dateRange": "2014-02 - Present",
-        "duration": null,
-        "description": null
-      }
-    ],
-    "education": [
-      {
-        "schoolName": "University of Wisconsin-Milwaukee",
-        "degreeName": "Master’s Degree",
-        "fieldOfStudy": "Computer Science",
-        "startDate": null,
-        "endDate": null,
-        "dateRange": null,
-        "grade": null,
-        "activities": null,
-        "description": null,
-        "schoolLogoUrl": null
-      }
-    ],
-    "skills": [
-      { "name": "Cloud Computing", "endorsementCount": 99 }
-    ],
-    "certifications": [],
-    "languages": [
-      { "name": "English", "proficiency": "Native" }
-    ]
-  },
-  "meta": {
-    "provider": "linkedin-voyager",
-    "tier": "tier-1-voyager-api",
-    "partial": false,
-    "stats": {
-      "experienceCount": 5,
-      "educationCount": 2,
-      "skillsCount": 1,
-      "certificationsCount": 0,
-      "languagesCount": 1
+    "meta": {
+        "provider": "linkedin-voyager",
+        "tier": "tier-1-voyager-api",
+        "partial": false,
+        "stats": {
+            "experienceCount": 6,
+            "educationCount": 3,
+            "skillsCount": 11,
+            "certificationsCount": 4,
+            "languagesCount": 3
+        }
     }
-  }
 }
 ```
 
