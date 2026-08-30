@@ -52,46 +52,103 @@ LinkedIn implements SDUI using **React Server Component (RSC) Flight streams**:
 
 ---
 
-## Features
+## Why Single-Vector RSC Interception Fails in Production
 
-- **Reverse Engineered React Flight / SDUI Parser**: Intercepts and decodes LinkedIn's Server-Driven UI (SDUI) React Server Component (`application/octet-stream`) Flight wire streams.
-- **Reference Graph Resolution**: Safely resolves `$L<id>` and lazy references with circular-reference protection to reconstruct complete object trees.
-- **Comprehensive Profile Extraction**:
-  - **Identity & Header**: First name, last name, full name, public identifier, headline, structured location (`city`, `region`, `country`, `displayName`), profile picture, and background banner image.
-  - **About Section**: Clean summary and narrative text.
-  - **Experience**: Titles, company names, company logos, employment types, locations, start/end dates, durations, and role descriptions.
-  - **Education**: School names, degrees, fields of study, start/end dates, grades, activities, and descriptions.
-  - **Skills**: Skill names and endorsement counts.
-  - **Certifications**: Credential names, issuing authorities, issue/expiration dates, credential IDs, and URLs.
-  - **Languages**: Language names and proficiency levels.
-- **Resilient Dual-Source Extraction**: Combines React Flight component decoding with in-page JSON-LD / DOM fallback extraction.
-- **Security & Safety**:
-  - In-memory short-lived browser contexts (zero credentials written to disk).
-  - Optional API Key authentication via `X-API-Key` or `Authorization: Bearer <key>`.
-  - Built-in sliding-window rate limiting per client IP.
-  - Automatic error sanitization to ensure tokens and cookies are never leaked in logs or API errors.
-  - Request timeout protection with `504 Gateway Timeout`.
-- **Production Container Ready**: Includes a multi-stage `Dockerfile` with Chromium and system dependencies pre-configured for one-click deployment on Render, Railway, Fly.io, or Google Cloud Run.
+During real-world scraping and automated reverse-engineering against production LinkedIn endpoints, single-vector browser stream interception encounters several hard operational hurdles:
+
+### 1. Headless Browser Fingerprinting & Anti-Bot Gates
+- Modern security systems (Arkose Labs / PerimeterX) profile incoming client connections across multiple layers: TLS fingerprint (JA3/JA4), HTTP/2 frame settings, WebGL canvas hash, navigator permissions, and screen metrics.
+- Running headless Chromium in cloud environments (e.g. Render, Railway, AWS) without full residential context triggers anti-automation flags, causing LinkedIn to silently drop RSC streams or force a CAPTCHA challenge.
+
+### 2. Session Volatility & The `ERR_TOO_MANY_REDIRECTS` Loop
+- When an expired or invalidated `li_at` cookie is passed to LinkedIn, the server attempts to bounce the user to `/uas/login`. However, if the client continues requesting the profile path or follows redirect chains without new session state, LinkedIn's reverse proxy enters an infinite `302 Found` redirect loop (`net::ERR_TOO_MANY_REDIRECTS`).
+- Automated burst traffic from a single IP can rapidly invalidate cookie credentials, requiring frequent cookie renewal.
+
+### 3. SDUI Component Mutation & A/B Experimentation
+- LinkedIn continuously runs A/B experiments on its Server-Driven UI component identifiers (e.g., streaming `profileCardsAboveActivity` on one profile while rendering `profileTopCardV2` or static JSON-LD on another).
+- A brittle single-component interceptor breaks if LinkedIn changes the `componentId` in transit.
+
+### 4. The Multi-Tiered Production Solution
+To achieve true production reliability, enterprise scrapers employ a **multi-tiered waterfall**:
+1. **Tier 1 (Direct Voyager REST/GraphQL API)**: Instant (~300ms) HTTP requests directly to `/voyager/api/identity/dash/profiles` with `csrf-token` headers (zero browser overhead).
+2. **Tier 2 (React Flight SDUI Interception)**: Capturing and decoding `/flagship-web/rsc-action/actions/component` streams when client-side streaming is active.
+3. **Tier 3 (In-Page JSON-LD + DOM Fallback)**: Extracting structured Schema.org `Person` metadata and rendered DOM cards.
+4. **Tier 4 (Mock / Fixture Fallback)**: Returning consistent normalized schemas for testing and offline environments.
 
 ---
 
-## Architecture & System Design
+## How to Read This Codebase
 
-```mermaid
-flowchart TD
-    Client["Client / Postman / cURL"] -->|POST /v1/profiles| Fastify["Fastify Server (app.js)"]
-    Fastify --> Security["Security Guard (API Key Auth + Rate Limiter)"]
-    Security --> ProfileService["Profile Service (profile-service.js)"]
-    ProfileService --> Provider["LinkedIn RSC Provider (linkedin-rsc-provider.js)"]
-    Provider --> BrowserSession["Isolated Browser Context (browser-session.js)"]
-    BrowserSession -->|Injects li_at & JSESSIONID in-memory| LinkedIn["LinkedIn Live Page"]
-    LinkedIn -->|Streams SDUI Component Octet-Streams| NetworkInterceptor["Network Interceptor (/actions/component)"]
-    NetworkInterceptor --> FlightDecoder["React Flight Stream Parser (flight.js)"]
-    FlightDecoder --> Resolver["Reference Graph Resolver (flight-resolver.js)"]
-    Resolver --> Mapper["Semantic Field Mapper (mapper.js)"]
-    Mapper -->|Normalized JSON| Fastify
-    Fastify -->|200 OK + Structured Profile JSON| Client
+This project is architected following **pure functional programming principles** with explicit dependency injection, zero global state, and strict separation of concerns:
+
+```text
+TrossChallenge/
+├── src/
+│   ├── server.js                      # Application Composition Root & Entry Point
+│   ├── app.js                         # Fastify HTTP Server, Routing & Error Handling
+│   ├── middleware.js                  # Security Guards: API Key Auth, Rate Limiter, Timeouts, Sanitizer
+│   ├── validation.js                  # Input Validation & LinkedIn Profile URL Canonicalization
+│   ├── config.js                      # Environment Configuration & Schema Validation
+│   ├── profile-service.js             # Business Logic & Provider Orchestration Layer
+│   │
+│   ├── providers/
+│   │   ├── linkedin-rsc-provider.js   # Live RSC Provider (Flight Stream Decoding -> Mapping)
+│   │   └── mock-profile-provider.js   # Deterministic Mock Provider for Offline/Test Verification
+│   │
+│   └── linkedin/
+│       ├── flight.js                  # React Server Component (Flight) Line & Model Parser
+│       ├── flight-resolver.js         # Reference Graph Resolver ($L<id>), Cycle Protection & Text Extraction
+│       ├── mapper.js                  # Domain Entity Normalizer (Experience, Education, Skills, etc.)
+│       └── browser-session.js         # Isolated Playwright Chromium Session & Smooth Scrolling Worker
+│
+├── test/                              # 34 Automated Tests (node:test & node:assert)
+│   ├── app.test.js                    # HTTP Route & Error Integration Tests
+│   ├── browser-session.test.js        # Browser Cookie & Session Tests
+│   ├── config.test.js                 # Configuration Default & Validation Tests
+│   ├── flight.test.js                 # Flight Stream Chunking & Parsing Tests
+│   ├── flight-resolver.test.js        # Reference Graph & Circularity Tests
+│   ├── linkedin-rsc-provider.test.js  # RSC Provider Pipeline Tests
+│   ├── mapper.test.js                 # Semantic Section Extraction Tests
+│   └── middleware.test.js             # Auth Guard, Rate Limiter & Sanitizer Tests
+│
+├── Dockerfile                         # Production Multi-Stage Container Definition
+├── package.json                       # Dependencies (fastify, playwright, dotenv) & Scripts
+└── README.md                          # Architecture, SDUI Deep-Dive & API Specifications
 ```
+
+### Key Modules & Data Flow:
+
+1. **`src/server.js` (Composition Root)**:
+   - Reads environment variables via `readConfig()`.
+   - Instantiates the chosen provider (`createLinkedInRscProvider` or `createMockProfileProvider`).
+   - Injects the provider into `createProfileService` and mounts it onto `buildApp()`.
+
+2. **`src/app.js` & `src/middleware.js` (API Gateway & Security)**:
+   - Sets up `POST /v1/profiles` and `GET /health`.
+   - Applies `createApiKeyGuard` (protects public deployments with `X-API-Key`) and `createRateLimiter` (sliding-window IP rate limiting).
+   - Wraps requests in `withTimeout` to guarantee `504 Gateway Timeout` instead of hanging connections.
+   - Uses `sanitizeErrorMessage` to strip any session secrets (`li_at`, `JSESSIONID`, tokens) from logs and error payloads.
+
+3. **`src/linkedin/flight.js` (Flight Protocol Parser)**:
+   - Parses the newline-delimited React Server Component wire format (`id:typePayload`).
+   - Identifies module records (`I`), client component declarations, and JSON model payloads.
+
+4. **`src/linkedin/flight-resolver.js` (Reference Graph Resolver)**:
+   - Builds a lookup map of all record IDs.
+   - Recursively traverses object graphs and resolves `$L<id>`, `$1`, and `@<id>` lazy pointers into real concrete objects.
+   - Implements `visited` sets to protect against infinite recursion from circular references.
+   - Provides `collectTextStrings()` and `findNodes()` helper utilities for deep node traversal.
+
+5. **`src/linkedin/mapper.js` (Domain Schema Normalizer)**:
+   - Implements dedicated semantic extractors for every LinkedIn section: `extractIdentityAndAbout`, `extractExperience`, `extractEducation`, `extractSkills`, `extractCertifications`, `extractLanguages`, and `parseLocation`.
+   - Guarantees strict type contracts: `null` for missing scalar fields, `[]` for missing lists.
+
+6. **`src/linkedin/browser-session.js` (Browser Automation Worker)**:
+   - Launches an isolated Playwright browser context per request.
+   - Injects credentials strictly in memory.
+   - Intercepts incoming `application/octet-stream` responses matching `/flagship-web/rsc-action/actions/component`.
+   - Executes smooth viewport scrolling to trigger below-the-fold component lazy loading.
+   - Captures in-page JSON-LD and DOM structures as a resilient fallback.
 
 ---
 
